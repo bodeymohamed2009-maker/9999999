@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تطبيق رعاية الطفل | Demo</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- الخطوط -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fadeIn {
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+        .animate-bounce-short {
+            animation: bounce 1s infinite;
+        }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(-5%); animation-timing-function: cubic-bezier(0.8, 0, 1, 1); }
+            50% { transform: translateY(0); animation-timing-function: cubic-bezier(0, 0, 0.2, 1); }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <div id="root"></div>
+
+    <script type="text/babel" data-type="module">
+        import React, { useState, useEffect } from 'https://esm.sh/react@18.2.0';
+        import ReactDOM from 'https://esm.sh/react-dom@18.2.0/client';
+        
+        // تم إضافة ?deps=react@18.2.0 لإجبار المكتبة على استخدام نفس نسخة React الأساسية
+        // هذا يحل مشكلة Minified React error #31 وتعارض الرموز
+        import { 
+            Baby, 
+            Syringe, 
+            Ruler, 
+            Activity, 
+            IdCard, 
+            AlertTriangle, 
+            CheckCircle, 
+            Calendar,
+            ChevronLeft,
+            Info
+        } from 'https://esm.sh/lucide-react@0.469.0?deps=react@18.2.0';
+
+        const ChildCareApp = () => {
+            const [activeTab, setActiveTab] = useState('home');
+            const [childData, setChildData] = useState(null);
+            const [growthResult, setGrowthResult] = useState(null);
+            
+            const growthStandards = {
+                0: { minWeight: 2.5, maxWeight: 4.5, minHeight: 45, maxHeight: 55 },
+                2: { minWeight: 4.5, maxWeight: 7.0, minHeight: 54, maxHeight: 62 },
+                4: { minWeight: 5.5, maxWeight: 8.5, minHeight: 60, maxHeight: 68 },
+                6: { minWeight: 6.5, maxWeight: 9.5, minHeight: 63, maxHeight: 72 },
+                12: { minWeight: 8.0, maxWeight: 12.0, minHeight: 70, maxHeight: 80 },
+            };
+
+            const RegistrationForm = () => {
+                const [name, setName] = useState('');
+                const [dob, setDob] = useState('');
+                const [gender, setGender] = useState('male');
+
+                const handleRegister = (e) => {
+                    e.preventDefault();
+                    const randomSuffix = Math.floor(1000 + Math.random() * 9000);
+                    const year = dob.split('-')[0].substring(2);
+                    const month = dob.split('-')[1];
+                    const day = dob.split('-')[2];
+                    const fakeNID = `3${year}${month}${day}010${randomSuffix}`;
+
+                    const newChild = {
+                        name,
+                        dob,
+                        gender,
+                        nid: fakeNID,
+                        ageInMonths: calculateAgeInMonths(dob)
+                    };
+                    setChildData(newChild);
+                    setActiveTab('dashboard');
+                };
+
+                return (
+                    <div className="flex flex-col items-center justify-center min-h-screen bg-blue-50 p-4 animate-fadeIn">
+                        <div className="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md border-t-4 border-blue-500">
+                            <div className="flex justify-center mb-6">
+                                <div className="bg-blue-100 p-4 rounded-full">
+                                    <Baby size={48} className="text-blue-600" />
+                                </div>
+                            </div>
+                            <p className="text-center text-gray-500 mb-8">سجلي بيانات مولودك لربطه بالرقم القومي</p>
+                            
+                            <form onSubmit={handleRegister} className="space-y-4">
+                                <div>
+                                    <label className="block text-gray-700 mb-1 text-sm font-bold">اسم الطفل</label>
+                                    <input 
+                                        required 
+                                        type="text" 
+                                        value={name}
+                                        onChange={(e) => setName(e.target.value)}
+                                        className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-400 outline-none"
+                                        placeholder="مثال: أحمد محمد"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-gray-700 mb-1 text-sm font-bold">تاريخ الميلاد</label>
+                                    <input 
+                                        required 
+                                        type="date" 
+                                        value={dob}
+                                        onChange={(e) => setDob(e.target.value)}
+                                        className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-400 outline-none"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-gray-700 mb-1 text-sm font-bold">النوع</label>
+                                    <select 
+                                        value={gender} 
+                                        onChange={(e) => setGender(e.target.value)}
+                                        className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-400 outline-none"
+                                    >
+                                        <option value="male">ذكر</option>
+                                        <option value="female">أنثى</option>
+                                    </select>
+                                </div>
+                                <button type="submit" className="w-full bg-blue-600 text-white py-4 rounded-xl font-bold text-lg hover:bg-blue-700 transition shadow-lg mt-4">
+                                    إصدار شهادة وتفعيل الحساب
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                );
+            };
+
+            const calculateAgeInMonths = (dateString) => {
+                const today = new Date();
+                const birthDate = new Date(dateString);
+                let months = (today.getFullYear() - birthDate.getFullYear()) * 12;
+                months -= birthDate.getMonth();
+                months += today.getMonth();
+                return months <= 0 ? 0 : months;
+            };
+
+            const IDCardComponent = () => (
+                <div className="bg-gradient-to-r from-teal-500 to-emerald-600 p-6 rounded-2xl shadow-lg text-white mb-6 relative overflow-hidden animate-fadeIn">
+                    <div className="absolute top-0 left-0 w-32 h-32 bg-white opacity-10 rounded-full -translate-x-10 -translate-y-10"></div>
+                    <div className="flex justify-between items-start mb-4">
+                        <div>
+                            <h3 className="text-xl font-bold opacity-90">بطاقة صحة الطفل</h3>
+                            <p className="text-xs opacity-75">وزارة الصحة والسكان (محاكاة)</p>
+                        </div>
+                        <IdCard size={32} className="opacity-80" />
+                    </div>
+                    <div className="space-y-2">
+                        <div className="flex justify-between">
+                            <span className="text-teal-100 text-sm">الاسم</span>
+                            <span className="font-bold">{childData.name}</span>
+                        </div>
+                        <div className="flex justify-between">
+                            <span className="text-teal-100 text-sm">الرقم القومي</span>
+                            <span className="font-mono text-lg tracking-wider bg-black/20 px-2 rounded">{childData.nid}</span>
+                        </div>
+                        <div className="flex justify-between">
+                            <span className="text-teal-100 text-sm">تاريخ الميلاد</span>
+                            <span>{childData.dob}</span>
+                        </div>
+                    </div>
+                </div>
+            );
+
+            const VaccinationSchedule = () => {
+                const tomorrow = new Date();
+                tomorrow.setDate(tomorrow.getDate() + 1);
+                const tomorrowStr = tomorrow.toISOString().split('T')[0];
+
+                const vaccines = [
+                    { id: 1, name: "الجرعة الصفرية (كبد ب، شلل أطفال)", age: "عند الولادة", status: "done", date: childData.dob },
+                    { id: 2, name: "شلل الأطفال (سابين) - الجرعة الأولى", age: "شهرين", status: "pending", date: tomorrowStr, urgent: true },
+                    { id: 3, name: "الخماسي والروتا", age: "4 شهور", status: "future", date: "2024-05-20" },
+                    { id: 4, name: "الحصبة والحصبة الألماني", age: "9 شهور", status: "future", date: "2024-10-20" },
+                ];
+
+                return (
+                    <div className="space-y-4 animate-fadeIn">
+                        <div className="bg-amber-50 border-r-4 border-amber-500 p-4 rounded-lg shadow-sm flex items-start gap-3">
+                            <AlertTriangle className="text-amber-600 shrink-0" />
+                            <div>
+                                <h4 className="font-bold text-amber-800">تنبيه للأم!</h4>
+                                <p className="text-amber-700 text-sm">موعد تطعيم "شلل الأطفال" غداً. يرجى التوجه للوحدة الصحية صباحاً.</p>
+                            </div>
+                        </div>
+
+                        <h3 className="font-bold text-gray-700 text-lg mt-6 mb-2 flex items-center gap-2">
+                            <Calendar size={20} />
+                            جدول التطعيمات
+                        </h3>
+                        
+                        <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                            {vaccines.map((v) => (
+                                <div key={v.id} className={`p-4 border-b last:border-0 flex items-center justify-between ${v.urgent ? 'bg-amber-50/50' : ''}`}>
+                                    <div className="flex items-center gap-3">
+                                        <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
+                                            v.status === 'done' ? 'bg-green-100 text-green-600' : 
+                                            v.status === 'pending' ? 'bg-amber-100 text-amber-600' : 'bg-gray-100 text-gray-400'
+                                        }`}>
+                                            {v.status === 'done' ? <CheckCircle size={18} /> : <Syringe size={18} />}
+                                        </div>
+                                        <div>
+                                            <p className={`font-bold ${v.status === 'done' ? 'text-gray-500 line-through' : 'text-gray-800'}`}>{v.name}</p>
+                                            <p className="text-xs text-gray-500">{v.age} • التاريخ المتوقع: {v.date}</p>
+                                        </div>
+                                    </div>
+                                    {v.status === 'pending' && (
+                                        <span className="bg-red-500 text-white text-xs px-2 py-1 rounded-full animate-pulse">قريباً</span>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                );
+            };
+
+            const GrowthTracker = () => {
+                const [weight, setWeight] = useState('');
+                const [height, setHeight] = useState('');
+                const [age, setAge] = useState(childData?.ageInMonths || 2);
+
+                const analyzeGrowth = () => {
+                    const standard = growthStandards[age] || growthStandards[2]; 
+                    
+                    let wStatus = "normal";
+                    let message = "نمو طفلك في المعدل الطبيعي، استمري في الرضاعة الطبيعية.";
+                    let color = "green";
+
+                    if (weight < standard.minWeight || weight > standard.maxWeight) {
+                        wStatus = "warning";
+                        message = "الوزن خارج النطاق الطبيعي قليلاً.";
+                        color = "orange";
+                    }
+                    
+                    if (weight < standard.minWeight - 1) { 
+                        message = "الوزن منخفض عن المعدل الطبيعي. يحتاج الطفل لمراجعة طبيب تغذية للاطمئنان.";
+                        color = "red";
+                    }
+
+                    setGrowthResult({ status: wStatus, message, color });
+                };
+
+                return (
+                    <div className="space-y-6 animate-fadeIn">
+                        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+                            <h3 className="font-bold text-gray-800 mb-4 flex items-center gap-2">
+                                <Activity size={20} className="text-blue-500"/>
+                                إدخال القياسات الحالية
+                            </h3>
+                            
+                            <div className="grid grid-cols-2 gap-4 mb-4">
+                                <div>
+                                    <label className="text-sm text-gray-600 mb-1 block">الوزن (كجم)</label>
+                                    <input 
+                                        type="number" 
+                                        value={weight}
+                                        onChange={(e) => setWeight(e.target.value)}
+                                        className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-300 outline-none"
+                                        placeholder="مثال: 5.5"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="text-sm text-gray-600 mb-1 block">الطول (سم)</label>
+                                    <input 
+                                        type="number" 
+                                        value={height}
+                                        onChange={(e) => setHeight(e.target.value)}
+                                        className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-300 outline-none"
+                                        placeholder="مثال: 58"
+                                    />
+                                </div>
+                            </div>
+                            
+                            <div className="mb-4">
+                                <label className="text-sm text-gray-600 mb-1 block">العمر عند القياس (شهور)</label>
+                                <select 
+                                    value={age} 
+                                    onChange={(e) => setAge(Number(e.target.value))}
+                                    className="w-full p-2 border rounded-lg bg-gray-50"
+                                >
+                                    <option value="0">عند الولادة</option>
+                                    <option value="2">شهرين</option>
+                                    <option value="4">4 شهور</option>
+                                    <option value="6">6 شهور</option>
+                                </select>
+                            </div>
+
+                            <button 
+                                onClick={analyzeGrowth}
+                                className="w-full bg-blue-600 text-white py-3 rounded-lg font-bold hover:bg-blue-700 transition"
+                            >
+                                تحليل النمو
+                            </button>
+                        </div>
+
+                        {growthResult && (
+                            <div className={`p-5 rounded-xl border-r-4 shadow-sm animate-bounce-short ${
+                                growthResult.color === 'green' ? 'bg-green-50 border-green-500' : 
+                                growthResult.color === 'orange' ? 'bg-orange-50 border-orange-500' : 'bg-red-50 border-red-500'
+                            }`}>
+                                <div className="flex items-start gap-3">
+                                    {growthResult.color === 'green' ? 
+                                        <CheckCircle className="text-green-600 shrink-0 mt-1" /> : 
+                                        <Info className={`${growthResult.color === 'red' ? 'text-red-600' : 'text-orange-600'} shrink-0 mt-1`} />
+                                    }
+                                    <div>
+                                        <h4 className={`font-bold text-lg ${
+                                            growthResult.color === 'green' ? 'text-green-800' : 
+                                            growthResult.color === 'orange' ? 'text-orange-800' : 'text-red-800'
+                                        }`}>
+                                            {growthResult.color === 'green' ? 'طبيعي' : 'انتبهي يا أمي'}
+                                        </h4>
+                                        <p className="text-gray-700 mt-1 leading-relaxed">
+                                            {growthResult.message}
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                );
+            };
+
+            const Dashboard = () => {
+                return (
+                    <div className="min-h-screen bg-gray-50 pb-24">
+                        <div className="bg-white p-4 shadow-sm sticky top-0 z-10 flex justify-between items-center">
+                            <h1 className="text-xl font-bold text-gray-800">صحة طفلي</h1>
+                            <button onClick={() => setChildData(null)} className="text-sm text-red-500 hover:text-red-700 font-bold">خروج</button>
+                        </div>
+
+                        <div className="p-4 max-w-lg mx-auto">
+                            {activeTab === 'dashboard' && (
+                                <div className="animate-fadeIn">
+                                    <IDCardComponent />
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <button onClick={() => setActiveTab('vaccines')} className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex flex-col items-center gap-3 hover:bg-blue-50 transition">
+                                            <div className="bg-blue-100 p-3 rounded-full text-blue-600">
+                                                <Syringe size={24} />
+                                            </div>
+                                            <span className="font-bold text-gray-700">التطعيمات</span>
+                                        </button>
+                                        <button onClick={() => setActiveTab('growth')} className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex flex-col items-center gap-3 hover:bg-green-50 transition">
+                                            <div className="bg-green-100 p-3 rounded-full text-green-600">
+                                                <Ruler size={24} />
+                                            </div>
+                                            <span className="font-bold text-gray-700">متابعة النمو</span>
+                                        </button>
+                                    </div>
+                                    
+                                    <div className="mt-6 bg-purple-50 p-4 rounded-xl border border-purple-100">
+                                        <h4 className="font-bold text-purple-800 mb-2">نصيحة اليوم</h4>
+                                        <p className="text-sm text-purple-700">الرضاعة الطبيعية هي أفضل بداية لحياة طفلك. تساعد على تقوية المناعة والنمو السليم.</p>
+                                    </div>
+                                </div>
+                            )}
+
+                            {activeTab === 'vaccines' && (
+                                <div>
+                                    <button onClick={() => setActiveTab('dashboard')} className="flex items-center text-gray-500 mb-4 hover:text-blue-600">
+                                        <ChevronLeft size={20} className="rotate-180" /> عودة
+                                    </button>
+                                    <VaccinationSchedule />
+                                </div>
+                            )}
+
+                            {activeTab === 'growth' && (
+                                <div>
+                                    <button onClick={() => setActiveTab('dashboard')} className="flex items-center text-gray-500 mb-4 hover:text-blue-600">
+                                        <ChevronLeft size={20} className="rotate-180" /> عودة
+                                    </button>
+                                    <GrowthTracker />
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 p-3 flex justify-around items-center text-gray-400 max-w-lg mx-auto shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
+                            <button 
+                                onClick={() => setActiveTab('dashboard')} 
+                                className={`flex flex-col items-center gap-1 ${activeTab === 'dashboard' ? 'text-blue-600 font-bold' : ''}`}
+                            >
+                                <IdCard size={24} />
+                                <span className="text-xs">الهوية</span>
+                            </button>
+                            <button 
+                                onClick={() => setActiveTab('vaccines')} 
+                                className={`flex flex-col items-center gap-1 ${activeTab === 'vaccines' ? 'text-blue-600 font-bold' : ''}`}
+                            >
+                                <Syringe size={24} />
+                                <span className="text-xs">التطعيمات</span>
+                            </button>
+                            <button 
+                                onClick={() => setActiveTab('growth')} 
+                                className={`flex flex-col items-center gap-1 ${activeTab === 'growth' ? 'text-blue-600 font-bold' : ''}`}
+                            >
+                                <Activity size={24} />
+                                <span className="text-xs">النمو</span>
+                            </button>
+                        </div>
+                    </div>
+                );
+            };
+
+            return childData ? <Dashboard /> : <RegistrationForm />;
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<ChildCareApp />);
+    </script>
+</body>
+</html>
